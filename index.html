@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Scaredy Cats 讀者劇場互動練習</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 150px;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+    color: white; padding: 18px 16px; text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.5px; }
+  header p { margin: 6px 0 0; font-size: 0.85rem; opacity: 0.9; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+  .panel {
+    background: var(--card); border-radius: 14px; padding: 14px;
+    margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .panel-title {
+    font-size: 0.9rem; font-weight: 700; color: #334155;
+    margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* 朗讀控制與語速切換 */
+  .tts-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .play-all-btn {
+    background: #0f172a; color: white; border: none; padding: 8px 14px;
+    border-radius: 10px; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .play-all-btn.playing { background: #dc2626; }
+  .speed-bar { display: flex; gap: 6px; align-items: center; font-size: 0.82rem; }
+  .speed-btn {
+    border: 1px solid #cbd5e1; background: white; padding: 5px 11px;
+    border-radius: 20px; font-size: 0.8rem; cursor: pointer; font-weight: 600;
+  }
+  .speed-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
+
+  /* 角色選擇器 */
+  .role-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .role-btn {
+    border: 2px solid transparent; padding: 7px 12px; border-radius: 20px;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    background: #f1f5f9; color: #334155; transition: transform 0.1s;
+  }
+  .role-btn:active { transform: scale(0.96); }
+  .role-btn.active { box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-color: #0f172a; }
+
+  /* 角色專屬顏色 */
+  .r-all { background: #e2e8f0; color: #1e293b; }
+  .r-n1 { background: #dbeafe; color: #1e40af; }
+  .r-n2 { background: #e0e7ff; color: #3730a3; }
+  .r-mom { background: #fae8ff; color: #86198f; }
+  .r-yellow { background: #fef08a; color: #854d0e; }
+  .r-blue { background: #bae6fd; color: #075985; }
+  .r-red { background: #fecaca; color: #991b1b; }
+  .r-white { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .r-pink { background: #fbcfe8; color: #9d174d; }
+
+  /* 台詞卡片 */
+  .line-card {
+    background: white; border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 10px; border: 1px solid var(--border);
+    border-left: 5px solid #cbd5e1; transition: all 0.2s;
+    cursor: pointer; position: relative;
+  }
+  .line-card:active { transform: scale(0.99); }
+  .line-card.dimmed { opacity: 0.38; }
+  .line-card.highlighted {
+    border-color: #3b82f6; background: #eff6ff;
+    box-shadow: 0 3px 10px rgba(37,99,235,0.14);
+  }
+  .line-card.speaking {
+    background: #fef9c3 !important; border-color: #eab308 !important;
+    box-shadow: 0 0 0 3px rgba(234,179,8,0.3);
+  }
+  .line-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .speaker-tag {
+    font-size: 0.8rem; font-weight: 800; padding: 3px 9px;
+    border-radius: 6px; display: inline-block;
+  }
+  .play-hint { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  .line-text {
+    font-size: 1.08rem; line-height: 1.55; margin: 0; color: #0f172a; font-weight: 500;
+  }
+  .stage-dir { color: #64748b; font-style: italic; font-size: 0.92rem; margin-left: 4px; }
+  .song-block {
+    background: #fffbeb; border: 1px dashed #f59e0b; padding: 8px 10px;
+    border-radius: 8px; margin-top: 6px; font-style: italic;
+  }
+
+  /* 底部固定錄音列 */
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(255,25
