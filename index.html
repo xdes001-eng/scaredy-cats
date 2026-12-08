@@ -16,7 +16,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-    background: var(--bg); color: var(--text); padding-bottom: 150px;
+    background: var(--bg); color: var(--text); padding-bottom: 185px;
   }
   header {
     background: linear-gradient(135deg, #1e3a8a, #3b82f6);
@@ -38,7 +38,6 @@
     margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between;
   }
 
-  /* 朗讀控制與語速切換 */
   .tts-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
   .play-all-btn {
     background: #0f172a; color: white; border: none; padding: 8px 14px;
@@ -53,7 +52,6 @@
   }
   .speed-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
 
-  /* 角色選擇器 */
   .role-grid { display: flex; flex-wrap: wrap; gap: 7px; }
   .role-btn {
     border: 2px solid transparent; padding: 7px 12px; border-radius: 20px;
@@ -63,7 +61,6 @@
   .role-btn:active { transform: scale(0.96); }
   .role-btn.active { box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-color: #0f172a; }
 
-  /* 角色專屬顏色 */
   .r-all { background: #e2e8f0; color: #1e293b; }
   .r-n1 { background: #dbeafe; color: #1e40af; }
   .r-n2 { background: #e0e7ff; color: #3730a3; }
@@ -74,7 +71,6 @@
   .r-white { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
   .r-pink { background: #fbcfe8; color: #9d174d; }
 
-  /* 台詞卡片 */
   .line-card {
     background: white; border-radius: 12px; padding: 12px 14px;
     margin-bottom: 10px; border: 1px solid var(--border);
@@ -109,10 +105,9 @@
     border-radius: 8px; margin-top: 6px; font-style: italic;
   }
 
-  /* 底部固定錄音列 */
   .bottom-bar {
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
     border-top: 1px solid #cbd5e1; padding: 10px 12px 14px;
     box-shadow: 0 -4px 12px rgba(0,0,0,0.08); z-index: 100;
   }
@@ -126,12 +121,14 @@
   }
   .btn-rec { background: #dc2626; }
   .btn-rec.recording { background: #7f1d1d; animation: pulse 1.2s infinite; }
-  .btn-play-rec { background: #2563eb; }
-  .btn-play-rec:disabled, .btn-line:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-line { background: #06c755; }
+  .btn-line:disabled { opacity: 0.4; cursor: not-allowed; }
   .rec-status {
-    text-align: center; font-size: 0.8rem; color: #475569;
+    text-align: center; font-size: 0.82rem; color: #334155;
     margin-bottom: 6px; font-weight: 600;
+  }
+  #recorded-player {
+    width: 100%; height: 38px; margin-bottom: 8px; display: none;
   }
   @keyframes pulse {
     0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; }
@@ -146,7 +143,6 @@
 </header>
 
 <div class="container">
-  <!-- AI 語音示範控制區 -->
   <div class="panel">
     <div class="panel-title">
       <span>🔊 AI 語音發音示範（點擊下方任一句子也能單獨發音）</span>
@@ -162,7 +158,6 @@
     </div>
   </div>
 
-  <!-- 角色選擇器 -->
   <div class="panel">
     <div class="panel-title">
       <span>🎭 選擇你的角色（自動高亮專屬台詞）</span>
@@ -170,17 +165,15 @@
     <div class="role-grid" id="role-buttons"></div>
   </div>
 
-  <!-- 劇本區 -->
   <div id="script-container"></div>
 </div>
 
-<!-- 底部錄音與分享列 -->
 <div class="bottom-bar">
   <div class="bottom-inner">
     <div class="rec-status" id="rec-status">準備就緒！點擊下方紅色按鈕開始錄音</div>
+    <audio id="recorded-player" controls playsinline></audio>
     <div class="rec-controls">
       <button class="btn-action btn-rec" id="btn-record" onclick="toggleRecording()">● 開始錄音</button>
-      <button class="btn-action btn-play-rec" id="btn-play" onclick="playRecording()" disabled>▶ 聽我的錄音</button>
       <button class="btn-action btn-line" id="btn-share" onclick="shareRecording()" disabled>💬 傳送 / 下載音檔</button>
     </div>
   </div>
@@ -286,7 +279,6 @@ let currentSpeed = 1.0;
 let isPlayingAll = false;
 let playAllIndex = 0;
 
-// 初始化角色按鈕
 const roleContainer = document.getElementById('role-buttons');
 ROLES.forEach(r => {
   const btn = document.createElement('button');
@@ -301,14 +293,12 @@ ROLES.forEach(r => {
   roleContainer.appendChild(btn);
 });
 
-// 速度控制
 function setSpeed(rate, el) {
   currentSpeed = rate;
   document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
 }
 
-// 渲染劇本
 function renderScript() {
   const container = document.getElementById('script-container');
   container.innerHTML = '';
@@ -341,7 +331,6 @@ function renderScript() {
   });
 }
 
-// 單句語音朗讀 (TTS)
 function speakLine(item, cardEl, onFinished) {
   if (!('speechSynthesis' in window)) {
     alert('您的瀏覽器不支援語音朗讀功能，建議使用 Chrome 或 Safari 開啟！');
@@ -371,7 +360,6 @@ function speakLine(item, cardEl, onFinished) {
   window.speechSynthesis.speak(utter);
 }
 
-// 全劇連播控制
 function togglePlayAll() {
   if (isPlayingAll) {
     stopPlayAll();
@@ -407,38 +395,58 @@ function playNextInSequence() {
   });
 }
 
-// 錄音功能
 let mediaRecorder;
 let audioChunks = [];
 let recordedBlob = null;
 let recordedUrl = null;
+let recordedExt = 'webm';
 let isRecording = false;
+
+function getSupportedMimeType() {
+  const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+  for (const t of types) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
 
 async function toggleRecording() {
   const btn = document.getElementById('btn-record');
   const status = document.getElementById('rec-status');
+  const player = document.getElementById('recorded-player');
 
   if (!isRecording) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = '⚠️ 目前瀏覽器不支援錄音，請改用 Safari 或 Chrome 開啟！';
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream);
+      const mimeType = getSupportedMimeType();
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunks = [];
-      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.onstop = () => {
-        recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const finalType = mediaRecorder.mimeType || mimeType || 'audio/mp4';
+        recordedExt = finalType.includes('mp4') ? 'm4a' : (finalType.includes('ogg') ? 'ogg' : 'webm');
+        recordedBlob = new Blob(audioChunks, { type: finalType });
+        if (recordedUrl) URL.revokeObjectURL(recordedUrl);
         recordedUrl = URL.createObjectURL(recordedBlob);
-        document.getElementById('btn-play').disabled = false;
+        
+        player.src = recordedUrl;
+        player.style.display = 'block';
         document.getElementById('btn-share').disabled = false;
-        status.textContent = '✅ 錄音完成！可點擊「聽我的錄音」或傳送到 LINE';
+        status.textContent = '✅ 錄音完成！請按下方播放鍵試聽，或傳送到 LINE';
         stream.getTracks().forEach(t => t.stop());
       };
       mediaRecorder.start();
       isRecording = true;
+      player.style.display = 'none';
       btn.classList.add('recording');
       btn.textContent = '■ 停止錄音';
       status.textContent = '🔴 正在錄音中... 請大聲唸出你的台詞！';
     } catch (err) {
-      alert('無法啟動麥克風，請確認瀏覽器已允許麥克風權限（需在 https:// 網址下使用）。');
+      status.textContent = '⚠️ 無法啟動麥克風：請確認網址列已允許麥克風權限，且裝置有接麥克風。';
     }
   } else {
     mediaRecorder.stop();
@@ -448,17 +456,11 @@ async function toggleRecording() {
   }
 }
 
-function playRecording() {
-  if (!recordedUrl) return;
-  const audio = new Audio(recordedUrl);
-  audio.play();
-}
-
 async function shareRecording() {
   if (!recordedBlob) return;
   const roleName = ROLES.find(r => r.id === currentRole)?.name || 'Student';
-  const fileName = `ScaredyCats_${roleName.replace(/\s+/g, '')}.webm`;
-  const file = new File([recordedBlob], fileName, { type: 'audio/webm' });
+  const fileName = `ScaredyCats_${roleName.replace(/\s+/g, '')}.${recordedExt}`;
+  const file = new File([recordedBlob], fileName, { type: recordedBlob.type });
 
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
@@ -475,7 +477,7 @@ async function shareRecording() {
   a.href = recordedUrl;
   a.download = fileName;
   a.click();
-  alert('已為您下載錄音檔！您可以直接將檔案拖曳或傳送到 LINE 群組交作業。');
+  alert('已為您下載錄音檔！您可以直接將檔案傳送到 LINE 群組交作業。');
 }
 
 renderScript();
