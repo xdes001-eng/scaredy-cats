@@ -112,4 +112,373 @@
   /* 底部固定錄音列 */
   .bottom-bar {
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: rgba(255,25
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+    border-top: 1px solid #cbd5e1; padding: 10px 12px 14px;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.08); z-index: 100;
+  }
+  .bottom-inner { max-width: 720px; margin: 0 auto; }
+  .rec-controls { display: flex; gap: 8px; justify-content: space-between; }
+  .btn-action {
+    flex: 1; border: none; border-radius: 12px; padding: 12px 8px;
+    font-size: 0.92rem; font-weight: 700; color: white; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+  }
+  .btn-rec { background: #dc2626; }
+  .btn-rec.recording { background: #7f1d1d; animation: pulse 1.2s infinite; }
+  .btn-play-rec { background: #2563eb; }
+  .btn-play-rec:disabled, .btn-line:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-line { background: #06c755; }
+  .rec-status {
+    text-align: center; font-size: 0.8rem; color: #475569;
+    margin-bottom: 6px; font-weight: 600;
+  }
+  @keyframes pulse {
+    0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐱 Scaredy Cats 讀者劇場互動練習</h1>
+  <p>選角色高亮台詞・點擊單句聽發音・錄音傳 LINE 交作業</p>
+</header>
+
+<div class="container">
+  <!-- AI 語音示範控制區 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>🔊 AI 語音發音示範（點擊下方任一句子也能單獨發音）</span>
+    </div>
+    <div class="tts-controls">
+      <button class="play-all-btn" id="btn-play-all" onclick="togglePlayAll()">▶ 全劇依序示範朗讀</button>
+      <div class="speed-bar">
+        <span>語速：</span>
+        <button class="speed-btn" onclick="setSpeed(0.75, this)">0.75x 慢速</button>
+        <button class="speed-btn active" onclick="setSpeed(1.0, this)">1.0x 正常</button>
+        <button class="speed-btn" onclick="setSpeed(1.15, this)">1.15x 稍快</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 角色選擇器 -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>🎭 選擇你的角色（自動高亮專屬台詞）</span>
+    </div>
+    <div class="role-grid" id="role-buttons"></div>
+  </div>
+
+  <!-- 劇本區 -->
+  <div id="script-container"></div>
+</div>
+
+<!-- 底部錄音與分享列 -->
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <div class="rec-status" id="rec-status">準備就緒！點擊下方紅色按鈕開始錄音</div>
+    <div class="rec-controls">
+      <button class="btn-action btn-rec" id="btn-record" onclick="toggleRecording()">● 開始錄音</button>
+      <button class="btn-action btn-play-rec" id="btn-play" onclick="playRecording()" disabled>▶ 聽我的錄音</button>
+      <button class="btn-action btn-line" id="btn-share" onclick="shareRecording()" disabled>💬 傳送 / 下載音檔</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROLES = [
+  { id: 'ALL', name: '全部角色', cls: 'r-all' },
+  { id: 'N1', name: 'Narrator 1', cls: 'r-n1' },
+  { id: 'N2', name: 'Narrator 2', cls: 'r-n2' },
+  { id: 'MOM', name: 'Mother Cat', cls: 'r-mom' },
+  { id: 'YELLOW', name: 'Yellow Kitten', cls: 'r-yellow' },
+  { id: 'BLUE', name: 'Blue Kitten', cls: 'r-blue' },
+  { id: 'RED', name: 'Red Kitten', cls: 'r-red' },
+  { id: 'WHITE', name: 'White Kitten', cls: 'r-white' },
+  { id: 'PINK', name: 'Pink Kitten', cls: 'r-pink' }
+];
+
+const SCRIPT = [
+  { speaker: 'All', roles: ['N1','N2','MOM','YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', stage: '*sing* (邊唱邊上台)', isSong: true, text: "Meow Meow Meow Meow Meow Meow Meow~\nMeow Meow Meow Meow Meow Meow Meow~\nScaredy cats, scaredy cats, too afraid to ever catch a rat.\nWhat’s that moving on the wall?\nIt’s your shadows and that’s all." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "One busy morning, Mother Cat sat down and wrote a letter to Grandma Cat." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "When she finished, she had a problem." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Oh! No! Out of stamps! Someone must go to the post office." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "Everyone wanted to go, but they were too scared to go alone." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Okay! I know you are scared. This time you can go together." },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', stage: '(*sing*)', isSong: true, text: "Hurray!\nThe cats caught the rat. The cats caught the rat. Hi-ho the derry-o the cat caught the rat." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Mother Cat gave the letter and a coin to her kittens." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Now, go straight to the post office, buy a stamp and mail this very important letter." },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Okay, mommy!" },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "The scaredy cats started on the way to town." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "But Mother Cat still worried about her little kittens." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "So, she followed behind them." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "Before long, the kittens came to the bridge. Suddenly they began to wonder and worry about scary things." },
+  { speaker: 'Blue Kitten', roles: ['BLUE'], cls: 'r-blue', text: "What if something happens when we cross over?" },
+  { speaker: 'Red Kitten', roles: ['RED'], cls: 'r-red', text: "What if someone steals mother’s coin?" },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "What if a giant troll cat jumps up out of the water." },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "And he grabs us, shakes us." },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "And wants to eat us up?" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Ahh~" },
+  { speaker: 'Blue, Yellow, Red Kittens', roles: ['BLUE','YELLOW','RED'], cls: 'r-all', text: "How scary!" },
+  { speaker: 'White, Pink Kittens', roles: ['WHITE','PINK'], cls: 'r-all', text: "How awful!" },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Oh dear, they are worried too much." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "The scaredy cats thought about turning back, but they kept on going." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Well done, kittens! Never give up!" },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "On the other side of the bridge, the kittens tiptoed into the forest." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Suddenly the kittens began to wonder and worry about scary things." },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "What if something dreadful happens?" },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "What if I lost mother’s letter?" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', stage: '(sound of wind)', text: "Hu~ Hu~" },
+  { speaker: 'Blue Kitten', roles: ['BLUE'], cls: 'r-blue', text: "What if a howling wind comes along and rips the letter out of your paws?" },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "And the wind throws the letter down into the leaves?" },
+  { speaker: 'Red Kitten', roles: ['RED'], cls: 'r-red', text: "And we look and look for it." },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "But never find it?" },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "How terrible!" },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Silly Kittens! That will not happen!" },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "Even though the scaredy cats wanted to go back home, they kept on walking through the forest." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Way to go, kittens!" },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Soon, they came to a long, dark tunnel." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "Suddenly, the kittens began to wonder and worry about scary things." },
+  { speaker: 'Blue Kitten', roles: ['BLUE'], cls: 'r-blue', text: "What if something hideous happens?" },
+  { speaker: 'Red Kitten', roles: ['RED'], cls: 'r-red', text: "What if we get lost?" },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "What if cat-bandits are inside, waiting for us?" },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "What if they have claws like knives?" },
+  { speaker: 'All', roles: ['N1','N2','MOM','YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Claws like knives?" },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "And red-gleaming cat eyes?" },
+  { speaker: 'All', roles: ['N1','N2','MOM','YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Red-gleaming cat eyes?" },
+  { speaker: 'Blue Kitten', roles: ['BLUE'], cls: 'r-blue', text: "And they surround us and tie us with ropes and leaving us shivering in the dark, cold tunnel." },
+  { speaker: 'All', roles: ['N1','N2','MOM','YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Wu~ How scary!" },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Oh, my poor little kittens. Don’t be afraid. Mommy will look after you." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Still, the scaredy cats wished they could go back home, but they kept on going, they didn’t turn back." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Good job, little kittens! I’m so proud of you." },
+  { speaker: 'Red Kitten', roles: ['RED'], cls: 'r-red', text: "Look! There it is!" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Hurray!" },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "Let’s go!" },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "But when they ran up to the post office, a truly bad thing happened." },
+  { speaker: 'Blue Kitten', roles: ['BLUE'], cls: 'r-blue', text: "How scary!" },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "How awful!" },
+  { speaker: 'Red Kitten', roles: ['RED'], cls: 'r-red', text: "How dreadful!" },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "How terrible!" },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "How hideous!" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "The post office is closed!!!" },
+  { speaker: 'Yellow Kitten', roles: ['YELLOW'], cls: 'r-yellow', text: "Now, Mother’s coin could not buy a stamp." },
+  { speaker: 'White Kitten', roles: ['WHITE'], cls: 'r-white', text: "Mother’s letter could not be mailed." },
+  { speaker: 'Pink Kitten', roles: ['PINK'], cls: 'r-pink', text: "How could we go home without finishing our job?" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', stage: '(crying)', text: "Boo~ Hoo~ Hoo~ Hoo~ Hoo~" },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Just then, the kittens had another surprise." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "Their mommy showed up." },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Mommy!" },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "The Kittens told her about all the scary things on the way to the post office." },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "And they wondered why Mother Cat showed up." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "I forgot I can just give Grandma Cat a call instead of writing a letter." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "Then Mother Cat took out her cell phone and dialed Grandma Cat’s number." },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Dear Grandma Cat, why don’t you come for a visit? The kittens miss you. Oh! You’ll come and visit tomorrow? Great! Bye!" },
+  { speaker: 'Mother Cat', roles: ['MOM'], cls: 'r-mom', text: "Okay Kittens! Which way are the bandits? Show me that giant troll cat. And is the wind truly that big?" },
+  { speaker: 'All Kittens', roles: ['YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', text: "Follow us, mommy! We know the way!" },
+  { speaker: 'Narrator 2', roles: ['N2'], cls: 'r-n2', text: "At last, the kittens started for home with Mother Cat following close behind. On the way, they wondered and worried about scary things." },
+  { speaker: 'Narrator 1', roles: ['N1'], cls: 'r-n1', text: "But not very much. And that’s the end of the story." },
+  { speaker: 'All', roles: ['N1','N2','MOM','YELLOW','BLUE','RED','WHITE','PINK'], cls: 'r-all', stage: '*sing* (邊唱邊下台)', isSong: true, text: "Thank you for listening.\nMeow Meow Meow Meow Meow Meow Meow\nMeow Meow Meow Meow Meow Meow Meow\nScaredy cats, scaredy cats, you don’t ever have to catch a rat.\nEven though I know you’re small.\nYou are my dearest cats of all." }
+];
+
+let currentRole = 'ALL';
+let currentSpeed = 1.0;
+let isPlayingAll = false;
+let playAllIndex = 0;
+
+// 初始化角色按鈕
+const roleContainer = document.getElementById('role-buttons');
+ROLES.forEach(r => {
+  const btn = document.createElement('button');
+  btn.className = `role-btn ${r.cls}` + (r.id === 'ALL' ? ' active' : '');
+  btn.textContent = r.name;
+  btn.onclick = () => {
+    currentRole = r.id;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderScript();
+  };
+  roleContainer.appendChild(btn);
+});
+
+// 速度控制
+function setSpeed(rate, el) {
+  currentSpeed = rate;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// 渲染劇本
+function renderScript() {
+  const container = document.getElementById('script-container');
+  container.innerHTML = '';
+  SCRIPT.forEach((item, idx) => {
+    const isMatch = currentRole === 'ALL' || item.roles.includes(currentRole);
+    const card = document.createElement('div');
+    card.className = 'line-card' + (currentRole !== 'ALL' ? (isMatch ? ' highlighted' : ' dimmed') : '');
+    card.id = `line-${idx}`;
+    card.onclick = () => {
+      stopPlayAll();
+      speakLine(item, card);
+    };
+
+    const stageHtml = item.stage ? `<span class="stage-dir">${item.stage}</span>` : '';
+    const textHtml = item.isSong
+      ? `<div class="song-block line-text">${item.text.replace(/\n/g, '<br>')}</div>`
+      : `<p class="line-text">${item.text.replace(/\n/g, '<br>')}</p>`;
+
+    card.innerHTML = `
+      <div class="line-header">
+        <div>
+          <span class="speaker-tag ${item.cls}">${item.speaker}</span>
+          ${stageHtml}
+        </div>
+        <span class="play-hint">🔊 點擊發音</span>
+      </div>
+      ${textHtml}
+    `;
+    container.appendChild(card);
+  });
+}
+
+// 單句語音朗讀 (TTS)
+function speakLine(item, cardEl, onFinished) {
+  if (!('speechSynthesis' in window)) {
+    alert('您的瀏覽器不支援語音朗讀功能，建議使用 Chrome 或 Safari 開啟！');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  document.querySelectorAll('.line-card').forEach(c => c.classList.remove('speaking'));
+  cardEl.classList.add('speaking');
+  cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  const utter = new SpeechSynthesisUtterance(item.text.replace(/~/g, ''));
+  utter.lang = 'en-US';
+  utter.rate = currentSpeed;
+
+  if (item.roles.includes('MOM')) utter.pitch = 1.05;
+  else if (item.roles.some(r => ['YELLOW','BLUE','RED','WHITE','PINK'].includes(r))) utter.pitch = 1.3;
+  else utter.pitch = 0.95;
+
+  utter.onend = () => {
+    cardEl.classList.remove('speaking');
+    if (onFinished) onFinished();
+  };
+  utter.onerror = () => {
+    cardEl.classList.remove('speaking');
+    if (onFinished) onFinished();
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+// 全劇連播控制
+function togglePlayAll() {
+  if (isPlayingAll) {
+    stopPlayAll();
+  } else {
+    isPlayingAll = true;
+    playAllIndex = 0;
+    const btn = document.getElementById('btn-play-all');
+    btn.classList.add('playing');
+    btn.textContent = '■ 停止全劇示範';
+    playNextInSequence();
+  }
+}
+
+function stopPlayAll() {
+  isPlayingAll = false;
+  window.speechSynthesis.cancel();
+  document.querySelectorAll('.line-card').forEach(c => c.classList.remove('speaking'));
+  const btn = document.getElementById('btn-play-all');
+  btn.classList.remove('playing');
+  btn.textContent = '▶ 全劇依序示範朗讀';
+}
+
+function playNextInSequence() {
+  if (!isPlayingAll || playAllIndex >= SCRIPT.length) {
+    stopPlayAll();
+    return;
+  }
+  const item = SCRIPT[playAllIndex];
+  const cardEl = document.getElementById(`line-${playAllIndex}`);
+  playAllIndex++;
+  speakLine(item, cardEl, () => {
+    if (isPlayingAll) setTimeout(playNextInSequence, 350);
+  });
+}
+
+// 錄音功能
+let mediaRecorder;
+let audioChunks = [];
+let recordedBlob = null;
+let recordedUrl = null;
+let isRecording = false;
+
+async function toggleRecording() {
+  const btn = document.getElementById('btn-record');
+  const status = document.getElementById('rec-status');
+
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        recordedUrl = URL.createObjectURL(recordedBlob);
+        document.getElementById('btn-play').disabled = false;
+        document.getElementById('btn-share').disabled = false;
+        status.textContent = '✅ 錄音完成！可點擊「聽我的錄音」或傳送到 LINE';
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      btn.classList.add('recording');
+      btn.textContent = '■ 停止錄音';
+      status.textContent = '🔴 正在錄音中... 請大聲唸出你的台詞！';
+    } catch (err) {
+      alert('無法啟動麥克風，請確認瀏覽器已允許麥克風權限（需在 https:// 網址下使用）。');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    btn.classList.remove('recording');
+    btn.textContent = '● 重新錄音';
+  }
+}
+
+function playRecording() {
+  if (!recordedUrl) return;
+  const audio = new Audio(recordedUrl);
+  audio.play();
+}
+
+async function shareRecording() {
+  if (!recordedBlob) return;
+  const roleName = ROLES.find(r => r.id === currentRole)?.name || 'Student';
+  const fileName = `ScaredyCats_${roleName.replace(/\s+/g, '')}.webm`;
+  const file = new File([recordedBlob], fileName, { type: 'audio/webm' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        title: 'Scaredy Cats 讀者劇場錄音作業',
+        text: `老師好，這是 ${roleName} 的練習錄音！`,
+        files: [file]
+      });
+      return;
+    } catch (e) {}
+  }
+
+  const a = document.createElement('a');
+  a.href = recordedUrl;
+  a.download = fileName;
+  a.click();
+  alert('已為您下載錄音檔！您可以直接將檔案拖曳或傳送到 LINE 群組交作業。');
+}
+
+renderScript();
+</script>
+</body>
+</html>
